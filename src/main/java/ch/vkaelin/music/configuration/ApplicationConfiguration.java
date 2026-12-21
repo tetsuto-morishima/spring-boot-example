@@ -5,6 +5,7 @@ import ch.vkaelin.music.domain.user.UserStorage;
 import ch.vkaelin.music.persistence.user.UserEntity;
 import ch.vkaelin.music.persistence.user.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -21,6 +22,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @RequiredArgsConstructor
 public class ApplicationConfiguration {
     private final UserStorage userStorage;
+
+    @Value("${config.admin.username:admin}")
+    private String adminUsername;
+
+    @Value("${config.admin.password:}")
+    private String adminPassword;
 
     @Bean
     public UserDetailsService userDetailsService() {
@@ -48,18 +55,24 @@ public class ApplicationConfiguration {
 
     @Bean
     CommandLineRunner initDatabase(UserRepository userRepository) {
-        if (userRepository.findByUsername("admin").isPresent()) {
-            return args -> {
-            };
-        }
+        return args -> {
+            if (adminPassword == null || adminPassword.isBlank()) {
+                return;
+            }
 
-        return args -> userRepository.save(
-                new UserEntity(
-                        "admin",
-                        passwordEncoder().encode("password"),
-                        Role.ADMIN,
-                        null
-                )
-        );
+            String username = adminUsername.isBlank() ? "admin" : adminUsername;
+            if (userRepository.findByUsername(username).isPresent()) {
+                return;
+            }
+
+            userRepository.save(
+                    new UserEntity(
+                            username,
+                            passwordEncoder().encode(adminPassword),
+                            Role.ADMIN,
+                            null
+                    )
+            );
+        };
     }
 }
